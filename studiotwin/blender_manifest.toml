@@ -15,4 +15,4 @@ license = [
 tags = ["Development"]
 
 [permissions]
-files = "Reads StudioTwin assets from the local filesystem"
+files = "Reads assets and writes frames, metadata, TARs and indexes"
