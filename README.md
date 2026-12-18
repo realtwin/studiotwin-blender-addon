@@ -4,6 +4,9 @@ Local import bridge between Blender 5.1+ and StudioTwin. The extension applies
 assets from the local filesystem to Blender scenes. It does not perform network
 requests, store credentials, or manage generation jobs.
 
+The extension also captures animated RGB sequences with optional depth and
+packages completed sequences for StudioTwin video workflows.
+
 ## Requirements
 
 - Blender 5.1 or newer
@@ -55,12 +58,62 @@ Rendered shading. Models support GLB files. PBR materials accept `albedo`,
 `heightmap`, `normals`, `roughness`, and `metalness` map paths and create a new
 unassigned Blender material on every call.
 
+## Video capture
+
+Capture requires an interactive Blender window, an active camera and EEVEE or
+Cycles. Set the scene's frame range, render dimensions and FPS before starting.
+
+```python
+scene = bpy.context.scene
+options = dict(
+    scene_name=scene.name,
+    camera_name=scene.camera.name,
+    frame_start=scene.frame_start,
+    frame_end=scene.frame_end,
+    include_depth=False,
+)
+
+preview = studiotwin.preview_capture(**options)
+job = studiotwin.capture_image_sequence(
+    **options,
+    output_root="/absolute/path/to/captures",
+    name="Scene capture",
+)
+```
+
+Capture runs asynchronously. Keep the scene unchanged and poll from subsequent
+MCP calls. Package only after completion, then check for `status="ready"` before
+the agent uploads the returned archive and offset index:
+
+```python
+status = studiotwin.get_capture_status(job["captureId"])
+if status["state"] == "complete":
+    package = studiotwin.prepare_image_sequence(status["captureDirectory"])
+```
+
+Use `studiotwin.cancel_capture(capture_id)` to request cancellation. Captures
+preserve the scene's dimensions and sampled timing, restore temporary settings
+and retain their output files. No blend file is saved.
+
+RGB is RGBA8 PNG. Set `include_depth=True` for aligned 16-bit depth PNGs:
+background is 0, nearest valid surface is 1 and farthest is 65535, normalized
+across the whole capture. Depth requires one enabled view layer with camera
+depth of field and motion blur disabled. Custom compositors, render borders
+and multiview are unsupported.
+
+The agent checks each generation tool's resolution, FPS, frame-count and depth
+requirements before capture and against the completed metadata.
+
 ## Package layout
 
 ```text
 studiotwin/
 |-- __init__.py
 |-- importers.py
+|-- capture.py
+|-- capture_types.py
+|-- depth.py
+|-- packaging.py
 `-- blender_manifest.toml
 ```
 

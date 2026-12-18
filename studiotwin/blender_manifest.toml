@@ -1,9 +1,9 @@
 schema_version = "1.0.0"
 
 id = "studiotwin"
-version = "0.1.0"
+version = "0.2.0"
 name = "StudioTwin"
-tagline = "Import StudioTwin assets into Blender"
+tagline = "Capture scenes and import StudioTwin assets"
 maintainer = "RealTwin Solutions"
 type = "add-on"
 blender_version_min = "5.1.0"
@@ -15,4 +15,4 @@ license = [
 tags = ["Development"]
 
 [permissions]
-files = "Reads StudioTwin assets from the local filesystem"
+files = "Reads assets and writes frames, metadata, TARs and indexes"
